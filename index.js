@@ -1,223 +1,88 @@
-document.addEventListener("DOMContentLoaded", function() {
-    // Theme switching functionality
-    const themeToggle = document.getElementById('theme-toggle');
-    const desktopThemeToggle = document.getElementById('desktop-theme-toggle');
-    
-    // Function to set theme
-    function setTheme(theme) {
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('theme', theme);
-    }
-
-    // Check for saved theme preference or system preference
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme) {
-        setTheme(savedTheme);
-    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        setTheme('dark');
+const themeBtn = document.getElementById('theme-btn');
+themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+    if (document.body.classList.contains('dark-mode')) {
+        themeBtn.textContent = '✏️ Paper Mode';
+        doodleCtx.strokeStyle = '#f4f4f4'; // White chalk for doodle
     } else {
-        setTheme('light');
+        themeBtn.textContent = '🌙 Chalkboard Mode';
+        doodleCtx.strokeStyle = '#2c2c2c'; // Dark pencil for doodle
     }
-    function handleThemeToggle() {
-        const currentTheme = document.documentElement.getAttribute('data-theme');
-        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-        setTheme(newTheme);
-    }
-    desktopThemeToggle.addEventListener('click', handleThemeToggle);
-    themeToggle.addEventListener('click', handleThemeToggle);
+});
 
-    // Listen for system theme changes
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-        if (!localStorage.getItem('theme')) {
-            setTheme(e.matches ? 'dark' : 'light');
+// --- 2. Scroll Animation Observer ---
+const observerOptions = {
+    threshold: 0.1,
+    rootMargin: "0px 0px -50px 0px"
+};
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('show-scroll');
         }
     });
-    // Particles.js configuration
-    tsParticles.load("particles-js", {
-        fpsLimit: 60,
-        particles: {
-            number: {
-                value: 80,
-                density: {
-                    enable: true,
-                    value_area: 800
-                }
-            },            color: {
-                value: ["#4a90e2", "#61dafb"]
-            },
-            shape: {
-                type: "circle"
-            },
-            opacity: {
-                value: 0.5,
-                random: false,
-                anim: {
-                    enable: false
-                }
-            },
-            size: {
-                value: 3,
-                random: true
-            },
-            line_linked: {
-                enable: true,
-                distance: 150,
-                color: "#4a90e2",
-                opacity: 0.4,
-                width: 1
-            },
-            move: {
-                enable: true,
-                speed: 2,
-                direction: "none",
-                random: false,
-                straight: false,
-                out_mode: "out",
-                bounce: false,
-            }
-        },
-        interactivity: {
-            detect_on: "canvas",
-            events: {
-                onhover: {
-                    enable: true,
-                    mode: "grab"
-                },
-                onclick: {
-                    enable: true,
-                    mode: "push"
-                },
-                resize: true
-            },
-            modes: {
-                grab: {
-                    distance: 140,
-                    line_linked: {
-                        opacity: 1
-                    }
-                },
-                push: {
-                    particles_nb: 4
-                }
-            }
-        },
-        retina_detect: true
-    });    // Smooth scrolling implementation
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            e.preventDefault();
-            const targetId = this.getAttribute('href');
-            const targetElement = document.querySelector(targetId);
-            
-            if (targetElement) {
-                // Remove active class from all nav links
-                document.querySelectorAll('nav a').forEach(link => {
-                    link.classList.remove('active');
-                });
-                // Add active class to clicked link
-                this.classList.add('active');
+}, observerOptions);
 
-                // Calculate header height for offset
-                const headerHeight = document.querySelector('header').offsetHeight;
-                const elementPosition = targetElement.getBoundingClientRect().top;
-                const offsetPosition = elementPosition + window.pageYOffset - headerHeight;
+document.querySelectorAll('.hidden-scroll').forEach(el => {
+    observer.observe(el);
+});
 
-                // Smooth scroll function
-                const smoothScroll = (start, end, duration) => {
-                    const startTime = performance.now();
-                    
-                    const scroll = (currentTime) => {
-                        const timeElapsed = currentTime - startTime;
-                        const progress = Math.min(timeElapsed / duration, 1);
-                        
-                        // Easing function for smooth acceleration and deceleration
-                        const easeInOutCubic = progress => {
-                            return progress < 0.5
-                                ? 4 * progress * progress * progress
-                                : 1 - Math.pow(-2 * progress + 2, 3) / 2;
-                        };
-                        
-                        const progressWithEasing = easeInOutCubic(progress);
-                        const currentPosition = start + (end - start) * progressWithEasing;
-                        
-                        window.scrollTo(0, currentPosition);
-                        
-                        if (progress < 1) {
-                            requestAnimationFrame(scroll);
-                        }
-                    };
-                    
-                    requestAnimationFrame(scroll);
-                };
+// --- 3. Interactive Doodle Pad ---
+const canvas = document.getElementById('doodle-pad');
+const doodleCtx = canvas.getContext('2d');
+let isDrawing = false;
 
-                // Start smooth scrolling with custom duration (1000ms = 1 second)
-                smoothScroll(window.pageYOffset, offsetPosition, 1000);
-            }
-        });
-    });
+// Make canvas responsive to screen width
+function resizeCanvas() {
+    const containerWidth = canvas.parentElement.clientWidth - 60; // 60 for padding
+    canvas.width = Math.min(600, containerWidth);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
-    // Navigation highlight on scroll
-    const sections = document.querySelectorAll('section');
-    const allNavLinks = document.querySelectorAll('nav a');
+doodleCtx.lineWidth = 3;
+doodleCtx.lineCap = 'round';
+doodleCtx.strokeStyle = '#2c2c2c';
 
-    window.addEventListener('scroll', () => {
-        let current = '';
-        sections.forEach(section => {
-            const sectionTop = section.offsetTop;
-            const sectionHeight = section.clientHeight;
-            if (window.pageYOffset >= sectionTop - 150) {
-                current = section.getAttribute('id');
-            }
-        });
+function startDrawing(e) {
+    isDrawing = true;
+    draw(e);
+}
 
-        navLinks.forEach(link => {
-            link.classList.remove('active');
-            if (link.getAttribute('href').slice(1) === current) {
-                link.classList.add('active');
-            }
-        });
-    });
+function stopDrawing() {
+    isDrawing = false;
+    doodleCtx.beginPath();
+}
 
-    // Mobile menu functionality
-    const menuToggle = document.getElementById('menu-toggle');
-    const navLinks = document.querySelector('.nav-links');
-    const navLinksItems = document.querySelectorAll('.nav-links a');
+function draw(e) {
+    if (!isDrawing) return;
 
-    // Toggle menu
-    menuToggle.addEventListener('click', () => {
-        menuToggle.classList.toggle('menu-open');
-        navLinks.classList.toggle('menu-open');
-        document.body.classList.toggle('no-scroll');
-    });
+    // Handle touch vs mouse coordinates
+    const rect = canvas.getBoundingClientRect();
+    let x = e.clientX || (e.touches && e.touches[0].clientX);
+    let y = e.clientY || (e.touches && e.touches[0].clientY);
 
-    // Close menu when clicking a link
-    navLinksItems.forEach(link => {
-        link.addEventListener('click', () => {
-            menuToggle.classList.remove('menu-open');
-            navLinks.classList.remove('menu-open');
-            document.body.classList.remove('no-scroll');
-        });
-    });
+    x = x - rect.left;
+    y = y - rect.top;
 
-    // Close menu when clicking outside
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('nav') && navLinks.classList.contains('menu-open')) {
-            menuToggle.classList.remove('menu-open');
-            navLinks.classList.remove('menu-open');
-            document.body.classList.remove('no-scroll');
-        }
-    });
+    doodleCtx.lineTo(x, y);
+    doodleCtx.stroke();
+    doodleCtx.beginPath();
+    doodleCtx.moveTo(x, y);
+}
 
-    // Handle resize events
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if (window.innerWidth > 768) {
-                menuToggle.classList.remove('menu-open');
-                navLinks.classList.remove('menu-open');
-                document.body.classList.remove('no-scroll');
-            }
-        }, 250);
-    });
+// Mouse Events
+canvas.addEventListener('mousedown', startDrawing);
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', stopDrawing);
+canvas.addEventListener('mouseout', stopDrawing);
+
+// Touch Events
+canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, { passive: false });
+canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, { passive: false });
+canvas.addEventListener('touchend', stopDrawing);
+
+// Clear button
+document.getElementById('clear-btn').addEventListener('click', () => {
+    doodleCtx.clearRect(0, 0, canvas.width, canvas.height);
 });
